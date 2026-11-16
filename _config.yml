@@ -1,0 +1,10 @@
+# The legacy branch-based Pages build can also run alongside the Actions build.
+# Both publish the same frontend; backend sources and test fixtures stay out.
+exclude:
+  - supabase
+  - tests
+  - README.md
+  - INSTALL.md
+  - public-site
+  - dist
+  - .openai

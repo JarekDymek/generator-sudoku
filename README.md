@@ -58,7 +58,7 @@ Projekt Supabase: `tuxtnlqtakhtvdesbmow`. Funkcja `sudoku-training` ma własne u
 
 Tabele i funkcje mają prefiks `sudoku_`. Nie zmieniają danych innych aplikacji. Wszystkie tabele mają RLS i odebrane uprawnienia dla `anon` i `authenticated`; dostęp ma wyłącznie serwer przez `service_role`. Funkcje SQL są `SECURITY INVOKER`, z odebranym publicznym EXECUTE. Serwer generuje plansze, sprawdza poziom, wykonuje ruchy i wylicza punkty. Klucz odpowiedzi nie jest wysyłany do treningowego klienta.
 
-Migracje w `supabase/migrations/` należy zastosować w kolejności. Funkcję wdraża się z `supabase/functions/sudoku-training/index.ts` i `core.mjs`. `core.mjs` jest kopią generatora z początku `app.js`; test wykrywa rozbieżności. GitHub Pages publikuje wyłącznie jawnie wskazane pliki frontendu. Po zmianie zasobów zwiększ wersję cache w `sw.js`.
+Migracje w `supabase/migrations/` należy zastosować w kolejności. Funkcję wdraża się z `supabase/functions/sudoku-training/index.ts` i `core.mjs`. `core.mjs` jest kopią generatora z początku `app.js`; test wykrywa rozbieżności. Workflow GitHub Pages publikuje jawnie wskazane pliki frontendu; `_config.yml` wyklucza backend i testy również w równoległym, starszym trybie publikacji Jekyll. Po zmianie zasobów zwiększ wersję cache w `sw.js`.
 
 ## Weryfikacja
 
