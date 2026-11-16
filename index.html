@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#11253a">
-  <meta name="description" content="Sudoku na cztery sposoby: poziomy trudności, logiczna weryfikacja i cztery plansze na jednej stronie A4.">
+  <meta name="description" content="Training Sudoku: punkty, rekordy, ranking i kolejne poziomy po 8 planszach. Generator 4 sudoku na A4.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Sudoku 4×A4">
@@ -12,15 +12,17 @@
   <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="styles.css">
-  <title>Sudoku 4×A4 — generator z walidacją</title>
+  <title>Sudoku 4×A4 — Training i ranking</title>
   <script src="app.js" defer></script>
+  <script src="training.js" defer></script>
+  <link rel="stylesheet" href="training.css">
 </head>
 <body>
 <div class="app-shell">
   <header class="topbar">
     <a class="brand" href="./" aria-label="Sudoku 4 na A4 — strona główna">
       <span class="brandmark" aria-hidden="true">4<span>×</span>4</span>
-      <span class="brand-copy"><strong>SUDOKU <em>4×A4</em></strong><small>Generator do druku</small></span>
+      <span class="brand-copy"><strong>SUDOKU <em>4×A4</em></strong><small>Trening · ranking · druk</small></span>
     </a>
     <div class="top-actions"><span class="offline-tag" id="offline-tag">Działa offline</span><button class="install-btn" id="install-btn" type="button" hidden>↓ Zainstaluj</button></div>
   </header>
@@ -29,11 +31,37 @@
     <section class="intro">
       <div class="intro-copy"><span class="eyebrow">TWÓJ ZESTAW ĆWICZEŃ</span>
         <h1 class="trip-heading">TRENUJEMY MÓZGI W DRODZE DO TAJLANDII <span class="trip-owner">WŁASNOŚĆ ALEKSANDRA DYMEK</span></h1>
-        <p>Wybierz liczbę wpisanych cyfr, wygeneruj cztery różne plansze i wydrukuj. Każde sudoku ma jedno rozwiązanie i przechodzi test logiczny.</p>
+        <p>Trenuj, zdobywaj punkty i odblokowuj kolejne poziomy. Dołącz do rankingu lub przygotuj cztery plansze do druku.</p>
       </div>
       <div class="intro-icon" aria-hidden="true"><span>8</span><span>1</span><span>6</span><span>3</span><span>9</span><span>4</span><span>5</span><span>2</span><span>7</span></div>
     </section>
 
+    <nav class="mode-tabs" aria-label="Tryb aplikacji">
+      <button class="mode-tab active" id="training-tab" aria-pressed="true">✦ Training <span>Trening i rywalizacja</span></button>
+      <button class="mode-tab" id="print-tab" aria-pressed="false">▤ Generator <span>4 sudoku na A4 · offline</span></button>
+    </nav>
+    <section id="training-section" class="training-section" aria-labelledby="training-title">
+      <div class="training-top"><div><span class="eyebrow">MAŁE KROKI. CORAZ WIĘKSZE WYZWANIA.</span><h2 id="training-title">Twój trening logiczny</h2></div><label class="sound-switch"><input type="checkbox" id="training-sound" checked> ♪ Fanfary</label></div>
+      <div id="auth-panel" class="auth-panel">
+        <div><h3>Twoje miejsce w rankingu</h3><p>Zarejestruj się w kilka chwil. Zbieraj punkty i wracaj do swoich wyników na dowolnym urządzeniu.</p><p class="small-copy">Użyj nicku zamiast nazwiska. Zapamiętaj hasło — rejestracja bez e-maila nie umożliwia jego odzyskania.</p></div>
+        <form id="training-auth" class="auth-form">
+          <label>Imię lub nick<input id="training-nickname" name="username" autocomplete="username" minlength="2" maxlength="24" required placeholder="np. Jarek"></label>
+          <label>Hasło<input id="training-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Co najmniej 8 znaków"></label>
+          <label class="privacy-check"><input id="training-public" type="checkbox"> Mój nick i wyniki mogą być widoczne w publicznym rankingu.</label>
+          <div class="auth-actions"><button class="primary-btn" type="submit" id="register-btn">Utwórz konto</button><button class="secondary-btn" type="button" id="login-btn">Mam konto — zaloguj</button></div>
+        </form>
+      </div>
+      <p id="training-status" role="status" aria-live="polite" class="training-status">Training wymaga internetu. Generator do druku działa także offline.</p>
+      <div id="member-panel" hidden>
+        <div class="member-bar"><strong id="member-name"></strong><button id="logout-btn" class="text-btn" type="button">Wyloguj</button></div>
+        <div class="training-stats"><div><span>PUNKTY ŁĄCZNIE</span><strong id="total-points">0</strong></div><div><span>UKOŃCZONE PLANSZE</span><strong id="total-solved">0</strong></div><div><span>DOSTĘPNE POZIOMY</span><strong id="total-levels">1 / 4</strong></div></div>
+        <div id="training-levels" class="training-levels" role="group" aria-label="Wybierz poziom treningu"></div>
+        <div class="training-controls"><button id="start-training" class="primary-btn" type="button">Rozpocznij trening →</button><button id="resume-training" class="secondary-btn" type="button" hidden>Kontynuuj planszę</button></div>
+        <div class="history-panel"><h3>Ostatnie rozgrywki</h3><div id="training-history"></div></div>
+      </div>
+      <details class="scoring-rules"><summary>Punktacja i odblokowywanie poziomów</summary><p>Za bezbłędne sudoku: łatwy 100, średni 200, wysoki 350, PRO 500 punktów. Każdy nowy błędny wpis odejmuje 10% podstawy, każda podpowiedź 25%. Kara jest sumowana i zaokrąglana w dół do pełnych punktów. Za ukończenie otrzymasz co najmniej 10% podstawy. Usunięcie cyfry nie dodaje błędu; poprawienie odpowiedzi nie usuwa wcześniejszej kary.</p><p>8 ukończonych różnych plansz łatwych odblokowuje średni, 8 średnich — wysoki, 8 wysokich — PRO. Gry z podpowiedziami też liczą się do postępu. Wyniki z generatora do druku nie trafiają do rankingu. Rekord osobisty oznacza najlepszy wynik punktowy na danym poziomie; pierwsze ukończenie również jest rekordem. Remis nie uruchamia fanfar.</p></details>
+      <div class="ranking-panel"><div class="ranking-head"><div><span class="eyebrow">GRAJ WE WŁASNYM TEMPIE</span><h3>Ranking graczy</h3></div><button type="button" id="refresh-ranking" class="text-btn">↻ Odśwież</button></div><div class="ranking-filters"><label>Okres<select id="ranking-period"><option value="all">Cały czas</option><option value="week">Ten tydzień</option></select></label><label>Poziom<select id="ranking-level"><option value="">Wszystkie</option><option value="easy">Łatwy</option><option value="medium">Średni</option><option value="hard">Wysoki</option><option value="expert">PRO</option></select></label></div><div id="training-ranking" aria-live="polite"></div><p class="small-copy">TOP 50 według sumy punktów. Tydzień zaczyna się w poniedziałek, według czasu polskiego.</p></div>
+    </section>
     <section class="config" aria-labelledby="settings-title">
       <div class="section-header"><div><span class="eyebrow">01 / USTAWIENIA</span><h2 id="settings-title">Poziom trudności</h2></div><span class="help-pill" title="Zakresy według liczby cyfr startowych; dodatkowo każde sudoku jest weryfikowane logicznie.">Liczby startowe + walidacja ⓘ</span></div>
       <div class="difficulty-tabs" role="group" aria-label="Wybierz poziom trudności">
@@ -62,7 +90,7 @@
 
     <section class="howto" aria-labelledby="help-title"><div><span class="eyebrow">03 / INSTALACJA</span><h2 id="help-title">Zainstaluj jak aplikację</h2><p>Po umieszczeniu plików na stronie HTTPS można dodać ikonę na ekranie urządzenia. Aplikacja działa również bez internetu po pierwszym otwarciu.</p></div><div class="installation-grid"><div><strong>Android</strong><p>Chrome → menu ⋮ → „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.</p></div><div><strong>iPhone / iPad</strong><p>Safari → Udostępnij → „Dodaj do ekranu początkowego”.</p></div><div><strong>Laptop</strong><p>Chrome lub Edge → ikona instalacji w pasku adresu lub menu przeglądarki.</p></div></div></section>
   </main>
-  <footer class="app-footer">Sudoku 4×A4 · Bez reklam, konta i przesyłania danych.</footer>
+  <footer class="app-footer">Sudoku 4×A4 · Training z zapisem wyników online · Generator offline bez konta.</footer>
 </div>
   <dialog id="player" class="player" aria-labelledby="player-title" aria-describedby="player-instructions">
     <div class="player-shell">
@@ -90,6 +118,12 @@
         </div>
       </div>
     </div>
+  </dialog>
+  <dialog id="training-player" class="player training-player" aria-labelledby="training-game-title">
+    <div class="player-shell"><header class="player-header"><div><span class="eyebrow" id="training-game-level">TRAINING</span><h2 id="training-game-title">Twoja plansza</h2></div><button id="close-training" class="secondary-btn" type="button">Zapisz i wróć</button></header>
+      <div class="game-metrics"><span>Błędy <strong id="game-errors">0</strong></span><span>Podpowiedzi <strong id="game-hints">0</strong></span><span>Punkty <strong id="game-points">100</strong></span><span id="game-time">00:00</span></div>
+      <div class="player-body"><div id="training-board" class="sudoku-grid play-grid" role="group" aria-label="Plansza treningowa"></div><div class="player-tools"><p class="small-copy">Dotknij pola i wybierz cyfrę. Każdy ruch zapisuje się online.</p><div id="training-pad" class="number-pad" role="group" aria-label="Wybierz cyfrę"></div><div class="training-play-actions"><button type="button" id="training-erase" class="secondary-btn">Usuń</button><button type="button" id="training-hint" class="secondary-btn">Podpowiedź −25%</button></div><p id="training-game-status" class="play-status" role="status" aria-live="polite"></p><div id="training-result" class="training-result" hidden><span class="result-symbol" aria-hidden="true">✦</span><h3 id="result-title">Ukończone!</h3><strong id="result-points"></strong><p id="result-copy"></p><button id="next-training" type="button" class="primary-btn">Kolejna plansza →</button></div></div></div>
+    </div><div id="name-confetti" aria-hidden="true"></div>
   </dialog>
 </body>
 </html>

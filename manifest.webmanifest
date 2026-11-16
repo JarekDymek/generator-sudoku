@@ -1,7 +1,7 @@
 {
-  "name": "Sudoku 4×A4 — generator do druku",
+  "name": "Sudoku 4×A4 — Training i generator",
   "short_name": "Sudoku 4×A4",
-  "description": "Cztery zweryfikowane sudoku na jednej stronie A4, poziomy trudności i rozwiązania.",
+  "description": "Trening sudoku z punktami, odblokowywaniem poziomów i rankingiem online. Cztery plansze na A4 offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

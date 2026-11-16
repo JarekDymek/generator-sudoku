@@ -1,5 +1,5 @@
-const CACHE = 'sudoku-4xa4-v6-tajlandia';
-const ASSETS = ['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-180.png'];
+const CACHE = 'sudoku-4xa4-v8-training';
+const ASSETS = ['./','./index.html','./styles.css','./app.js','./training.js','./training.css','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-180.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(path=>new Request(path,{cache:'reload'})))).then(()=>self.skipWaiting()));
 });
