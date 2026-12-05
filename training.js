@@ -94,16 +94,25 @@ function initTraining(){
    const animation=piece.animate([{transform:'translate(0,0) rotate(0deg)',opacity:0},{offset:.12,opacity:1},{offset:.52,transform:`translate(${dx*.65}px,${dy}px) rotate(${i*19}deg)`,opacity:1},{transform:`translate(${dx}px,${window.innerHeight*.3}px) rotate(${i*31}deg)`,opacity:0}],{duration:2200+Math.random()*1200,delay:i*18,easing:'cubic-bezier(.15,.55,.5,1)'});animation.onfinish=()=>piece.remove();
   }
  }
+ // Recompute error markers from the original clues, never from the player's entries.
+ // The server remains authoritative for scoring; this cache is only for rendering.
+ let validationKey='', validationSolution=null;
  function renderGame(){
   if(!game)return;
   dialog.classList.toggle('finished',game.status==='completed');
   $('training-game-level').textContent=`TRAINING / ${TRAINING_NAMES[game.level].toUpperCase()}`;$('training-game-title').textContent=game.status==='completed'?'Sudoku ukończone':'Twoja plansza';
   $('game-errors').textContent=game.errors;$('game-hints').textContent=game.hints;$('game-points').textContent=game.points??trainingPoints(game.level,game.errors,game.hints);
+  const key=game.puzzle.join('');
+  if(key!==validationKey||!validationSolution){
+   validationKey=key;
+   const checked=typeof countSolutions==='function'?countSolutions(game.puzzle,2):null;
+   validationSolution=checked?.count===1?checked.solution:null;
+  }
   const root=$('training-board');root.replaceChildren();
   game.puzzle.forEach((given,i)=>{
    const cell=document.createElement('button'),value=given||game.entries[i];cell.type='button';cell.className='sudoku-cell play-cell';cell.dataset.index=i;cell.tabIndex=i===selected?0:-1;
    if(i%9===2||i%9===5)cell.classList.add('box-right');if(Math.floor(i/9)===2||Math.floor(i/9)===5)cell.classList.add('box-bottom');
-   if(given)cell.classList.add('given');else if(value)cell.classList.add('user-digit');if(i===selected)cell.classList.add('selected');else if(Math.floor(i/9)===Math.floor(selected/9)||i%9===selected%9)cell.classList.add('related');if(i===lastWrong)cell.classList.add('mistake');
+   if(given)cell.classList.add('given');else if(value)cell.classList.add('user-digit');if(i===selected)cell.classList.add('selected');else if(Math.floor(i/9)===Math.floor(selected/9)||i%9===selected%9)cell.classList.add('related');if(!given&&value&&(validationSolution?Number(value)!==validationSolution[i]:i===lastWrong))cell.classList.add('mistake');
    cell.textContent=value||'';cell.setAttribute('aria-label',`Wiersz ${Math.floor(i/9)+1}, kolumna ${i%9+1}, ${value||'puste pole'}${given?', liczba startowa':''}`);cell.setAttribute('aria-pressed',String(i===selected));
    cell.addEventListener('click',()=>{if(busy)return;selected=i;renderGame();focusCell();});root.append(cell);
   });
