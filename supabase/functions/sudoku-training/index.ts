@@ -105,7 +105,7 @@ Deno.serve(async(req:Request)=>{
    if(!/^[a-f0-9-]{36}$/.test(input.gameId)||!Number.isInteger(input.index)||input.index<0||input.index>80||!Number.isInteger(input.revision))throw new HttpError('Nieprawidłowy ruch.');
    if(action==='move'&&(!Number.isInteger(input.value)||input.value<0||input.value>9))throw new HttpError('Nieprawidłowa cyfra.');
    const result=await rpc('sudoku_move',{p_player:player.id,p_game:input.gameId,p_index:input.index,p_value:action==='hint'?0:input.value,p_revision:input.revision,p_hint:action==='hint'});
-   const wrong=result.game.puzzle[input.index]==='0'&&result.game.entries[input.index]!==0&&result.game.entries[input.index]!==Number(result.game.solution[input.index]);
+   const wrong=result.wrong===true;
    return reply({game:publicGame(result.game),wrong,stale:result.stale===true,newRecord:result.newRecord===true,profile:result.game.status==='completed'?await profile(player):undefined});
   }
   throw new HttpError('Nieznana operacja.');

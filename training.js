@@ -43,6 +43,7 @@ function initTraining(){
    button.addEventListener('click',()=>{level=key;renderProfile();});root.append(button);
   });
   $('resume-training').hidden=game?.status!=='active';
+  $('resume-training').disabled=busy;
   const history=$('training-history');history.replaceChildren();
   if(!profile.history.length)history.append(textElement('p','Twoja pierwsza ukończona plansza pojawi się tutaj.','empty-state'));
   else profile.history.forEach(g=>{
@@ -96,23 +97,31 @@ function initTraining(){
  }
  // Recompute error markers from the original clues, never from the player's entries.
  // The server remains authoritative for scoring; this cache is only for rendering.
- let validationKey='', validationSolution=null;
+ let validationKey='', validationSolution=null, referenceSolution=null, validAlternatives=new Map();
+ function wrongEntry(i,value){
+  if(validationSolution)return Number(value)!==validationSolution[i];
+  if(!referenceSolution)return i===lastWrong;
+  const key=i*10+Number(value);
+  if(!validAlternatives.has(key))validAlternatives.set(key,isAllowedEntry(game.puzzle,i,Number(value),referenceSolution));
+  return !validAlternatives.get(key);
+ }
  function renderGame(){
   if(!game)return;
   dialog.classList.toggle('finished',game.status==='completed');
   $('training-game-level').textContent=`TRAINING / ${TRAINING_NAMES[game.level].toUpperCase()}`;$('training-game-title').textContent=game.status==='completed'?'Sudoku ukończone':'Twoja plansza';
   $('game-errors').textContent=game.errors;$('game-hints').textContent=game.hints;$('game-points').textContent=game.points??trainingPoints(game.level,game.errors,game.hints);
   const key=game.puzzle.join('');
-  if(key!==validationKey||!validationSolution){
+  if(key!==validationKey){
    validationKey=key;
    const checked=typeof countSolutions==='function'?countSolutions(game.puzzle,2):null;
-   validationSolution=checked?.count===1?checked.solution:null;
+   referenceSolution=checked?.solution||null;
+   validationSolution=checked?.count===1?referenceSolution:null;validAlternatives.clear();
   }
   const root=$('training-board');root.replaceChildren();
   game.puzzle.forEach((given,i)=>{
    const cell=document.createElement('button'),value=given||game.entries[i];cell.type='button';cell.className='sudoku-cell play-cell';cell.dataset.index=i;cell.tabIndex=i===selected?0:-1;
    if(i%9===2||i%9===5)cell.classList.add('box-right');if(Math.floor(i/9)===2||Math.floor(i/9)===5)cell.classList.add('box-bottom');
-   if(given)cell.classList.add('given');else if(value)cell.classList.add('user-digit');if(i===selected)cell.classList.add('selected');else if(Math.floor(i/9)===Math.floor(selected/9)||i%9===selected%9)cell.classList.add('related');if(!given&&value&&(validationSolution?Number(value)!==validationSolution[i]:i===lastWrong))cell.classList.add('mistake');
+   if(given)cell.classList.add('given');else if(value)cell.classList.add('user-digit');if(i===selected)cell.classList.add('selected');else if(Math.floor(i/9)===Math.floor(selected/9)||i%9===selected%9)cell.classList.add('related');if(!given&&value&&wrongEntry(i,value))cell.classList.add('mistake');
    cell.textContent=value||'';cell.setAttribute('aria-label',`Wiersz ${Math.floor(i/9)+1}, kolumna ${i%9+1}, ${value||'puste pole'}${given?', liczba startowa':''}`);cell.setAttribute('aria-pressed',String(i===selected));
    cell.addEventListener('click',()=>{if(busy)return;selected=i;renderGame();focusCell();});root.append(cell);
   });
@@ -126,16 +135,17 @@ function initTraining(){
   if(game.status==='completed')showResult(false);else gameStatus('Wybierz pole i wpisz cyfrę.');
   if(!dialog.open)dialog.showModal();document.body.classList.add('playing');focusCell();
  }
- async function start(replace=false){
+ async function start(){
   if(busy||!profile)return;
-  if(game?.status==='active'&&!replace){level=game.level;openGame();return;}
-  busy=true;$('start-training').disabled=true;$('next-training').disabled=true;status('Przygotowywanie zweryfikowanej planszy…');
-  try{const result=await api('start',{level,replace});game=result.game;profile=result.profile;renderProfile();openGame();status('Plansza gotowa. Powodzenia w treningu.');}catch(error){status(error.message,true);if(dialog.open)gameStatus(error.message);}finally{busy=false;$('start-training').disabled=false;renderGame();}
+  busy=true;$('start-training').disabled=true;$('resume-training').disabled=true;$('next-training').disabled=true;status('Przygotowywanie zweryfikowanej planszy…');
+  try{const result=await api('start',{level,replace:true});game=result.game;profile=result.profile;renderProfile();openGame();status('Plansza gotowa. Powodzenia w treningu.');}catch(error){status(error.message,true);if(dialog.open)gameStatus(error.message);}finally{busy=false;$('start-training').disabled=false;$('resume-training').disabled=false;renderGame();}
  }
  $('start-training').addEventListener('click',()=>{
-  warmAudio();if(game?.status==='active'&&game.level!==level){if(!window.confirm('Zmiana poziomu zakończy rozpoczętą planszę bez punktów. Przejść do nowej?'))return;start(true);}else start();
+  if(busy)return;
+  if(game?.status==='active'&&!window.confirm('Nowa plansza zastąpi niedokończoną grę bez zapisywania wyniku. Rozpocząć nową?'))return;
+  warmAudio();start();
  });
- $('resume-training').addEventListener('click',()=>{warmAudio();openGame();});
+ $('resume-training').addEventListener('click',()=>{if(busy||game?.status!=='active')return;warmAudio();openGame();});
  $('next-training').addEventListener('click',()=>{warmAudio();start();});
  $('close-training').addEventListener('click',()=>{if(!busy)dialog.close();else gameStatus('Trwa zapisywanie ruchu…');});
  dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});

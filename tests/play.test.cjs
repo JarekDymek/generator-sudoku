@@ -68,3 +68,24 @@ test('podpowiedź na pełnej planszy nie zmienia wpisów i nie wymyśla pustego 
   assert.equal(revealHint(board,'dupa blada').status,'full');
   assert.deepEqual(board.entries,before);
 });
+
+test('dwa różne poprawne rozwiązania tej samej planszy są uznawane, także po wczytaniu',()=>{
+  const boards=fresh(),board=boards[0],primary=board.solution;
+  board.puzzle=primary.map(v=>v<=2?0:v);
+  const alternate=primary.map(v=>v===1?2:v===2?1:v);
+  assert.equal(require('../app.js').countSolutions(board.puzzle,2).count,2);
+  for(const answer of [primary,alternate]){
+    board.entries.fill(0);
+    for(let i=0;i<81;i++)if(!board.puzzle[i]){
+      setPlayerEntry(board,i,answer[i]);
+      assert.deepEqual(checkPlayerBoard(board).errors,[]);
+    }
+    assert.equal(checkPlayerBoard(board).complete,true);
+  }
+  const game=restoreGame(JSON.stringify({version:1,level:'easy',boards}));
+  assert.equal(checkPlayerBoard(game.boards[0]).complete,true);
+  const blank=board.puzzle.indexOf(0);
+  setPlayerEntry(board,blank,3);
+  assert.equal(checkPlayerBoard(board).complete,false);
+  assert.ok(checkPlayerBoard(board).errors.includes(blank));
+});

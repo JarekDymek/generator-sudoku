@@ -233,20 +233,31 @@ function entryConflicts(board){
   }
   return conflicts;
 }
-function checkPlayerBoard(board){
+function isAllowedEntry(puzzle,index,value,reference){
+  if(reference?.[index]===value)return true;
+  const trial=puzzle.slice();trial[index]=value;
+  return countSolutions(trial,1).count===1;
+}
+function checkPlayerBoard(board,uniqueSolution){
   const errors=[],empty=[];
-  for(let i=0;i<81;i++){
-    if(board.puzzle[i])continue;
-    const value=board.entries?.[i]||0;
-    if(!value)empty.push(i);else if(value!==board.solution[i])errors.push(i);
+  const given=board.puzzle,entries=board.entries||[];
+  const current=given.map((v,i)=>v||entries[i]||0);
+  for(let i=0;i<81;i++)if(!given[i]){
+    const value=current[i];
+    if(!value)empty.push(i);
+    else if(uniqueSolution ? value!==uniqueSolution[i] : !isAllowedEntry(given,i,value,board.solution))errors.push(i);
   }
-  return {errors,empty,complete:!errors.length&&!empty.length};
+  const compatible=uniqueSolution ? !errors.length : !errors.length&&countSolutions(current,1).count===1;
+  return {errors,empty,compatible,complete:compatible&&!empty.length};
 }
 function revealHint(board,phrase){
   if(typeof phrase!=='string'||phrase.trim().toLocaleLowerCase('pl').replace(/\s+/g,' ')!=='dupa blada')return {status:'denied'};
   const empty=board.puzzle.map((value,index)=>!value&&!board.entries?.[index]?index:-1).filter(index=>index>=0);
   if(!empty.length)return {status:checkPlayerBoard(board).complete?'complete':'full'};
-  const index=empty[randomInt(empty.length)],value=board.solution[index];
+  const progress=board.puzzle.map((v,i)=>v||board.entries?.[i]||0);
+  const answer=countSolutions(progress,1).solution;
+  if(!answer)return {status:'conflict'};
+  const index=empty[randomInt(empty.length)],value=answer[index];
   setPlayerEntry(board,index,value);
   return {status:'revealed',index,value};
 }
@@ -258,8 +269,7 @@ function restoreGame(raw){
     const validDigits=a=>Array.isArray(a)&&a.length===81&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=9);
     const boards=data.boards.map(board=>{
       if(!validDigits(board.puzzle)||!validDigits(board.solution)||!validDigits(board.entries)||board.level!==data.level)throw Error('Invalid game');
-      const solved=countSolutions(board.puzzle,2);
-      if(solved.count!==1||board.solution.some((v,i)=>!v||v!==solved.solution[i]))throw Error('Invalid solution');
+      if(board.solution.some((v,i)=>!v||(board.puzzle[i]&&board.puzzle[i]!==v))||countSolutions(board.solution,1).count!==1)throw Error('Invalid solution');
       return {puzzle:board.puzzle.slice(),solution:board.solution.slice(),entries:board.entries.map((v,i)=>board.puzzle[i]?0:v),level:data.level,clues:board.puzzle.filter(Boolean).length};
     });
     return {level:data.level,boards};
@@ -301,7 +311,11 @@ function renderTile(board,index,solved=false,onPlay){
 }
 function init(){
   let level='easy',boards=[],installationPrompt=null,busy=false,activeIndex=-1,selected=-1,checked=false,saveWarning=false,ownsFullscreen=false;
-  const histories=[[],[],[],[]];
+  const histories=[[],[],[],[]], uniqueSolutions=new WeakMap();
+  function playerResult(board){
+    if(!uniqueSolutions.has(board)){const checked=countSolutions(board.puzzle,2);uniqueSolutions.set(board,checked.count===1?checked.solution:null);}
+    return checkPlayerBoard(board,uniqueSolutions.get(board));
+  }
   const byId=id=>document.getElementById(id);
   const buttons=[...document.querySelectorAll('.level-btn')],status=byId('status'),solutionToggle=byId('solutions-toggle'),answerSheet=byId('answer-sheet');
   const player=byId('player'),playGrid=byId('play-board'),playStatus=byId('play-status'),numberPad=byId('number-pad');
@@ -319,7 +333,7 @@ function init(){
   }
   function renderPlayer(message=''){
     if(activeIndex<0)return;
-    const board=boards[activeIndex],conflicts=entryConflicts(board),result=checkPlayerBoard(board);
+    const board=boards[activeIndex],conflicts=entryConflicts(board),result=playerResult(board);
     const mistakes=new Set(checked?result.errors:[]);
     playGrid.replaceChildren();
     for(let i=0;i<81;i++){
@@ -377,15 +391,15 @@ function init(){
     selected=previous.index;setPlayerEntry(boards[activeIndex],selected,previous.value);checked=false;persist();renderPlayer();focusSelected();
   });
   byId('check-entries').addEventListener('click',()=>{
-    checked=true;const result=checkPlayerBoard(boards[activeIndex]);
-    renderPlayer(result.errors.length?`Do poprawy: ${result.errors.length} wpisów. Zaznaczono je obramowaniem.`:`Dotychczasowe wpisy są poprawne. Pozostało pól: ${result.empty.length}.`);
+    checked=true;const result=playerResult(boards[activeIndex]);
+    renderPlayer(result.errors.length?`Do poprawy: ${result.errors.length} wpisów. Zaznaczono je obramowaniem.`:!result.compatible?'Wpisy nie dają się razem uzupełnić do prawidłowej planszy. Sprawdź powtórzenia i ostatnie ruchy.':`Dotychczasowe wpisy są poprawne. Pozostało pól: ${result.empty.length}.`);
   });
   byId('hint-entry').addEventListener('click',()=>{
     const phrase=window.prompt('Podaj hasło podpowiedzi:');
     if(phrase===null)return;
     const result=revealHint(boards[activeIndex],phrase);
     if(result.status==='denied'){renderPlayer('Nieprawidłowe hasło.');return;}
-    if(result.status!=='revealed'){renderPlayer(result.status==='complete'?'Sudoku jest już rozwiązane.':'Nie ma pustych pól. Sprawdź wpisane cyfry.');return;}
+    if(result.status!=='revealed'){renderPlayer(result.status==='complete'?'Sudoku jest już rozwiązane.':result.status==='conflict'?'Najpierw popraw wpisy, których nie da się uzupełnić do poprawnego sudoku.':'Nie ma pustych pól. Sprawdź wpisane cyfry.');return;}
     selected=result.index;histories[activeIndex].push({index:selected,value:0});checked=false;persist();
     renderPlayer(`Podpowiedź: wpisano ${result.value} — wiersz ${Math.floor(selected/9)+1}, kolumna ${selected%9+1}.`);focusSelected();
   });
@@ -438,4 +452,4 @@ function init(){
   else make(level,false);
 }
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',init);
-if(typeof module!=='undefined'&&module.exports)module.exports={SEEDS,CLUE_RANGES,countSolutions,logicRating,transform,generateFour,solveByLastMissing,setPlayerEntry,entryConflicts,checkPlayerBoard,restoreGame,renderBoard,revealHint};
+if(typeof module!=='undefined'&&module.exports)module.exports={SEEDS,CLUE_RANGES,countSolutions,logicRating,transform,generateFour,solveByLastMissing,setPlayerEntry,entryConflicts,checkPlayerBoard,restoreGame,renderBoard,revealHint,isAllowedEntry};
