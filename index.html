@@ -42,6 +42,16 @@
     </nav>
     <section id="training-section" class="training-section" aria-labelledby="training-title">
       <div class="training-top"><div><span class="eyebrow">MAŁE KROKI. CORAZ WIĘKSZE WYZWANIA.</span><h2 id="training-title">Twój trening logiczny</h2></div><label class="sound-switch"><input type="checkbox" id="training-sound" checked> ♪ Fanfary</label></div>
+      <details class="workflow-help" id="training-workflow">
+        <summary>Pomoc krok po kroku · trening</summary>
+        <p id="training-workflow-next" role="status">Utwórz konto lub zaloguj się.</p>
+        <ol>
+          <li>Zaloguj się lub utwórz konto. Trening z rankingiem wymaga internetu.</li>
+          <li>Jeśli masz rozpoczętą grę, wybierz „Kontynuuj planszę”. Aby zacząć od zera, wybierz poziom i „Nowa plansza”. Zastąpienie starej gry wymaga potwierdzenia.</li>
+          <li>Wybierz puste pole, a potem cyfrę. Użyj „Zapisz i wróć”, jeśli chcesz dokończyć później. Ostatni ruch musi zostać potwierdzony przez serwer.</li>
+          <li>Po ukończeniu sprawdź wynik. Możesz od razu zagrać w kolejne sudoku.</li>
+        </ol>
+      </details>
       <div id="auth-panel" class="auth-panel">
         <div><h3>Twoje miejsce w rankingu</h3><p>Zarejestruj się w kilka chwil. Zbieraj punkty i wracaj do swoich wyników na dowolnym urządzeniu.</p><p class="small-copy">Użyj nicku zamiast nazwiska. Zapamiętaj hasło — rejestracja bez e-maila nie umożliwia jego odzyskania.</p></div>
         <form id="training-auth" class="auth-form">
@@ -64,6 +74,14 @@
     </section>
     <section class="config" aria-labelledby="settings-title">
       <div class="section-header"><div><span class="eyebrow">01 / USTAWIENIA</span><h2 id="settings-title">Poziom trudności</h2></div><span class="help-pill" title="Zakresy według liczby cyfr startowych; dodatkowo każde sudoku jest weryfikowane logicznie.">Liczby startowe + walidacja ⓘ</span></div>
+      <details class="workflow-help">
+        <summary>Pomoc krok po kroku · wydruk i gra offline</summary>
+        <ol>
+          <li>Wybierz poziom trudności i kliknij „Generuj 4 sudoku”. Poczekaj na podgląd.</li>
+          <li>Dotknij planszy, by grać na ekranie, albo przejdź od razu do druku.</li>
+          <li>Jeśli chcesz osobną stronę z kluczem, zaznacz „Dołącz rozwiązania”. Kliknij „Drukuj / Zapisz PDF” i w oknie drukowania wybierz drukarkę lub zapis do pliku.</li>
+        </ol>
+      </details>
       <div class="difficulty-tabs" role="group" aria-label="Wybierz poziom trudności">
         <button class="level-btn active" data-level="easy" aria-pressed="true"><strong>Łatwy</strong><small>40–41 wpisanych · 40–41 pustych</small></button>
         <button class="level-btn" data-level="medium" aria-pressed="false"><strong>Średni</strong><small>30–35 wpisanych cyfr</small></button>
@@ -102,6 +120,10 @@
         <div id="play-board" class="sudoku-grid play-grid" role="group" aria-label="Plansza do wypełniania"></div>
         <div class="player-tools">
           <p id="player-instructions">Dotknij pustego pola i wybierz cyfrę. Liczb startowych nie można zmieniać.</p>
+          <details class="workflow-help">
+            <summary>Pomoc na planszy</summary>
+            <p>Wybierz puste pole i wpisz cyfrę. „Sprawdź” ocenia wpisy, „Cofnij” przywraca ostatnią zmianę, a „Podpowiedź” pomaga ruszyć dalej. Wybierz „Wróć do 4 plansz”, by zamknąć tę planszę.</p>
+          </details>
           <div id="number-pad" class="number-pad" role="group" aria-label="Wybierz cyfrę"></div>
           <div class="play-actions">
             <button type="button" class="secondary-btn" id="erase-entry">Usuń cyfrę</button>
@@ -127,4 +149,3 @@
   </dialog>
 </body>
 </html>
-

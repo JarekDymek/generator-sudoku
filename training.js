@@ -5,6 +5,13 @@ const TRAINING_NAMES={easy:'Łatwy',medium:'Średni',hard:'Wysoki',expert:'PRO'}
 const TRAINING_BASE={easy:100,medium:200,hard:350,expert:500};
 function trainingPoints(level,errors=0,hints=0){const b=TRAINING_BASE[level];return Math.max(b/10,b-Math.floor((errors*10+hints*25)*b/100));}
 
+function trainingWorkflowHint(online,signedIn,activeGame){
+ if(!online)return 'Brak internetu. Wybierz „Generator”, aby grać na tym urządzeniu, albo połącz się, by wrócić do treningu.';
+ if(!signedIn)return 'Teraz: utwórz konto albo wybierz „Mam konto — zaloguj”.';
+ if(activeGame)return 'Teraz: wybierz „Kontynuuj planszę” lub rozpocznij nową po potwierdzeniu zastąpienia poprzedniej.';
+ return 'Teraz: wybierz odblokowany poziom i kliknij „Nowa plansza”.';
+}
+
 function initTraining(){
  const $=id=>document.getElementById(id),dialog=$('training-player');
  const store={get(key){try{return localStorage.getItem(key);}catch{return null;}},set(key,value){try{localStorage.setItem(key,value);return true;}catch{return false;}},remove(key){try{localStorage.removeItem(key);}catch{}}};
@@ -28,7 +35,11 @@ function initTraining(){
  }
  $('training-tab').addEventListener('click',()=>setMode(true));$('print-tab').addEventListener('click',()=>setMode(false));setMode(true);
  function textElement(tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;return el;}
+ function updateWorkflow(){
+  $('training-workflow-next').textContent=trainingWorkflowHint(navigator.onLine,!!profile,game?.status==='active');
+ }
  function renderProfile(){
+  updateWorkflow();
   $('auth-panel').hidden=!!profile;$('member-panel').hidden=!profile;
   if(!profile)return;
   if(!profile.unlocked.includes(level))level='easy';
@@ -182,8 +193,9 @@ function initTraining(){
  });
  setInterval(()=>{if(!dialog.open||!game)return;const seconds=Math.max(0,Math.floor(((game.completedAt?Date.parse(game.completedAt):Date.now())-Date.parse(game.startedAt))/1000));$('game-time').textContent=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;},1000);
  async function restore(){if(!token)return;status('Przywracanie konta…');try{const data=await api('me');profile=data.profile;game=data.game;renderProfile();status(game?'Masz rozpoczętą planszę. Wybierz „Kontynuuj planszę”.':'Wyniki konta zostały przywrócone.');}catch(error){status(error.message,true);}}
- window.addEventListener('online',()=>{restore();ranking();});
+ window.addEventListener('online',()=>{updateWorkflow();restore();ranking();});
+ window.addEventListener('offline',updateWorkflow);
  renderProfile();restore();ranking();
 }
 if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',initTraining);
-if(typeof module!=='undefined'&&module.exports)module.exports={trainingPoints};
+if(typeof module!=='undefined'&&module.exports)module.exports={trainingPoints,trainingWorkflowHint};
