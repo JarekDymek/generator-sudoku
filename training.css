@@ -6,3 +6,11 @@
 @media print{.mode-tabs,.training-section,.training-player{display:none!important}}
 
 .training-player.finished .play-grid{width:min(100%,300px)}.training-player.finished #training-pad,.training-player.finished .training-play-actions,.training-player.finished .player-tools>.small-copy{display:none}.training-player.finished .training-result{margin-top:0}
+
+/* Native, keyboard-accessible workflow guidance; never included on the worksheet. */
+.workflow-help{margin:0 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font-size:14px;line-height:1.55}
+.workflow-help summary{cursor:pointer;font-weight:800}
+.workflow-help p{margin:8px 0 0;font-weight:600}
+.workflow-help ol{margin:8px 0 0;padding-left:22px}
+.workflow-help li+li{margin-top:5px}
+@media print{.workflow-help{display:none!important}}
